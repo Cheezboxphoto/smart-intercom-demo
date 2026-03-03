@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title>Smart Intercom Demo</title>
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+        }
+
+        body {
+            background: #f0f2f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 12px;
+        }
+
+        /* Tablet frame */
+        .tablet {
+            width: 100%;
+            max-width: 900px;
+            background: #ffffff;
+            border-radius: 40px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2), 0 4px 8px rgba(0,0,0,0.1);
+            overflow: hidden;
+            padding: 20px;
+            aspect-ratio: 16 / 10;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 12px 20px 12px;
+            border-bottom: 2px solid #eaeef2;
+        }
+        .header h1 {
+            font-size: 1.8rem;
+            font-weight: 500;
+            color: #1e2b3a;
+        }
+        .status {
+            background: #2ecc71;
+            color: white;
+            padding: 8px 20px;
+            border-radius: 40px;
+            font-weight: 600;
+            font-size: 1rem;
+            letter-spacing: 0.5px;
+            box-shadow: 0 2px 8px rgba(46,204,113,0.3);
+        }
+
+        /* Mode selector (big buttons) */
+        .mode-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            justify-content: center;
+            margin: 20px 0 10px;
+        }
+        .mode-btn {
+            flex: 1 0 150px;
+            background: white;
+            border: 2px solid #dde3e9;
+            border-radius: 60px;
+            padding: 16px 0;
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #2c3e50;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            transition: all 0.2s;
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        .mode-btn i {
+            font-size: 1.5rem;
+        }
+        .mode-btn.active {
+            background: #1e2b3a;
+            border-color: #1e2b3a;
+            color: white;
+            box-shadow: 0 8px 15px rgba(30,43,58,0.2);
+        }
+        .mode-btn:active { transform: scale(0.96); }
+
+        /* Content area for each mode */
+        .content-area {
+            flex: 1;
+            background: #f8fafc;
+            border-radius: 32px;
+            padding: 24px;
+            margin: 10px 0 20px;
+            overflow-y: auto;
+            box-shadow: inset 0 2px 8px rgba(0,0,0,0.02);
+        }
+
+        /* Shared elements */
+        .search-box {
+            width: 100%;
+            padding: 16px 20px;
+            font-size: 1.2rem;
+            border: 2px solid #dde3e9;
+            border-radius: 50px;
+            margin-bottom: 20px;
+            outline: none;
+            transition: border 0.2s;
+        }
+        .search-box:focus { border-color: #1e2b3a; }
+
+        .resident-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .resident-item {
+            background: white;
+            padding: 18px 24px;
+            border-radius: 50px;
+            font-size: 1.3rem;
+            font-weight: 500;
+            color: #1e2b3a;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            transition: background 0.2s;
+            border: 2px solid transparent;
+        }
+        .resident-item:hover { background: #edf2f7; }
+        .resident-item:active { background: #dde3e9; }
+        .resident-item.selected {
+            border-color: #1e2b3a;
+            background: #e3e8ef;
+        }
+        .unit-badge {
+            background: #1e2b3a;
+            color: white;
+            padding: 6px 18px;
+            border-radius: 40px;
+            font-size: 1rem;
+            font-weight: 600;
+        }
+
+        /* Camera / video simulation */
+        .camera-placeholder {
+            width: 100%;
+            aspect-ratio: 4/3;
+            background: #2c3e50;
+            border-radius: 30px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-size: 1.4rem;
+            gap: 16px;
+            margin-bottom: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+        .camera-placeholder i { font-size: 4rem; opacity: 0.7; }
+        .scan-overlay {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            border: 4px solid rgba(255,255,255,0.3);
+            border-radius: 30px;
+            box-shadow: 0 0 0 2px #00ffaa inset;
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse { 0% { opacity: 0.3; } 50% { opacity: 0.8; } 100% { opacity: 0.3; } }
+
+        .action-button {
+            background: #1e2b3a;
+            border: none;
+            color: white;
+            font-size: 1.5rem;
+            font-weight: 600;
+            padding: 20px 30px;
+            border-radius: 60px;
+            width: fit-content;
+            margin: 10px auto;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .action-button:active { transform: scale(0.95); background: #0f1a24; }
+        .action-button i { font-size: 2rem; }
+
+        .success-message {
+            background: #2ecc71;
+            color: white;
+            font-size: 1.8rem;
+            padding: 30px;
+            border-radius: 60px;
+            text-align: center;
+            margin: 20px 0;
+            box-shadow: 0 8px 20px rgba(46,204,113,0.3);
+            animation: pop 0.3s;
+        }
+        @keyframes pop { 0% { transform: scale(0.8); } 100% { transform: scale(1); } }
+
+        .hidden { display: none !important; }
+
+        /* Bottom notification simulation */
+        .resident-notification {
+            background: white;
+            border-radius: 50px;
+            padding: 16px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+            margin-top: 10px;
+            border: 2px solid #dde3e9;
+        }
+        .notif-text { font-size: 1.2rem; font-weight: 500; }
+        .notif-actions { display: flex; gap: 16px; }
+        .notif-btn {
+            background: #1e2b3a;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 40px;
+            font-size: 1.2rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .notif-btn.decline { background: #e74c3c; }
+        .notif-btn:active { opacity: 0.8; }
+    </style>
+</head>
+<body>
+    <div class="tablet">
+        <!-- Header -->
+        <div class="header">
+            <h1><i class="fas fa-building" style="margin-right: 12px;"></i>Smart Intercom</h1>
+            <div class="status"><i class="fas fa-circle" style="font-size: 0.8rem; margin-right: 6px;"></i>Online</div>
+        </div>
+
+        <!-- Mode Selector -->
+        <div class="mode-grid">
+            <div class="mode-btn active" data-mode="touch"><i class="fas fa-hand-pointer"></i> Touch</div>
+            <div class="mode-btn" data-mode="voice"><i class="fas fa-microphone"></i> Voice</div>
+            <div class="mode-btn" data-mode="qr"><i class="fas fa-qrcode"></i> QR</div>
+            <div class="mode-btn" data-mode="face"><i class="fas fa-camera"></i> Face</div>
+            <div class="mode-btn" data-mode="card"><i class="fas fa-id-card"></i> Card</div>
+        </div>
+
+        <!-- Dynamic Content Area (changes per mode) -->
+        <div class="content-area" id="contentArea">
+            <!-- Touch mode by default -->
+            <div id="touchMode">
+                <input type="text" class="search-box" placeholder="Search by name or unit..." id="searchInput">
+                <div class="resident-list" id="residentList">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+            <!-- Other modes hidden initially -->
+            <div id="voiceMode" class="hidden">
+                <div class="camera-placeholder" style="background: #34495e;">
+                    <i class="fas fa-microphone-alt"></i>
+                    <div>Listening for your request...</div>
+                    <div class="scan-overlay"></div>
+                </div>
+                <button class="action-button" id="voiceBtn"><i class="fas fa-microphone"></i> Start Speaking</button>
+                <div id="voiceResult" class="hidden success-message" style="font-size: 1.3rem;">“I’m here to see Dr. Smith in 302”</div>
+            </div>
+            <div id="qrMode" class="hidden">
+                <div class="camera-placeholder">
+                    <i class="fas fa-qrcode"></i>
+                    <div>Position QR code in frame</div>
+                    <div class="scan-overlay"></div>
+                </div>
+                <button class="action-button" id="qrScanBtn"><i class="fas fa-camera"></i> Simulate Scan</button>
+                <div id="qrResult" class="hidden success-message" style="font-size: 1.3rem;">QR Code Valid – Unit 302</div>
+            </div>
+            <div id="faceMode" class="hidden">
+                <div class="camera-placeholder">
+                    <i class="fas fa-face-smile"></i>
+                    <div>Look at the camera</div>
+                    <div class="scan-overlay"></div>
+                </div>
+                <button class="action-button" id="faceScanBtn"><i class="fas fa-camera"></i> Simulate Recognition</button>
+                <div id="faceResult" class="hidden success-message" style="font-size: 1.3rem;">Welcome back, Dr. Smith!</div>
+            </div>
+            <div id="cardMode" class="hidden">
+                <div class="camera-placeholder" style="background: #3a4a5a;">
+                    <i class="fas fa-id-card"></i>
+                    <div>Tap your card on the reader</div>
+                    <div style="font-size: 1rem; margin-top: 10px;">(NFC / Smartcard)</div>
+                </div>
+                <button class="action-button" id="cardScanBtn"><i class="fas fa-id-card"></i> Simulate Tap</button>
+                <div id="cardResult" class="hidden success-message" style="font-size: 1.3rem;">Card accepted – Unit 302</div>
+            </div>
+        </div>
+
+        <!-- Resident Notification Simulation (appears after interaction) -->
+        <div id="residentNotification" class="resident-notification hidden">
+            <div class="notif-text"><i class="fas fa-bell" style="margin-right: 8px;"></i>Notifying Dr. Smith ...</div>
+            <div class="notif-actions">
+                <button class="notif-btn" id="simulateAccept"><i class="fas fa-check"></i> Accept</button>
+                <button class="notif-btn decline" id="simulateDecline"><i class="fas fa-times"></i> Decline</button>
+            </div>
+        </div>
+
+        <!-- Door unlock status (shown after accept) -->
+        <div id="doorStatus" class="hidden success-message" style="margin-top: 0; padding: 16px; font-size: 1.5rem;">
+            <i class="fas fa-door-open"></i> Door Unlocked
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            // ---------- Sample Data ----------
+            const residents = [
+                { name: "Dr. Smith", unit: "302", phone: "+1234567890", face: true, card: "A1B2C3" },
+                { name: "Prof. Jones", unit: "101", phone: "+1987654321", face: false, card: "D4E5F6" },
+                { name: "Ms. Garcia", unit: "505", phone: "+1122334455", face: true, card: "G7H8I9" },
+                { name: "Mr. Chen", unit: "210", phone: "+1555666777", face: false, card: "J0K1L2" },
+                { name: "Dr. Williams", unit: "415", phone: "+1444333222", face: true, card: "M3N4O5" }
+            ];
+
+            // Current selected resident (for touch mode)
+            let selectedResident = null;
+
+            // UI Elements
+            const modeBtns = document.querySelectorAll('.mode-btn');
+            const contentArea = document.getElementById('contentArea');
+            const touchDiv = document.getElementById('touchMode');
+            const voiceDiv = document.getElementById('voiceMode');
+            const qrDiv = document.getElementById('qrMode');
+            const faceDiv = document.getElementById('faceMode');
+            const cardDiv = document.getElementById('cardMode');
+            const residentNotif = document.getElementById('residentNotification');
+            const doorStatus = document.getElementById('doorStatus');
+            const simulateAccept = document.getElementById('simulateAccept');
+            const simulateDecline = document.getElementById('simulateDecline');
+
+            // Mode switching
+            function setActiveMode(mode) {
+                modeBtns.forEach(btn => {
+                    const m = btn.getAttribute('data-mode');
+                    if (m === mode) btn.classList.add('active');
+                    else btn.classList.remove('active');
+                });
+
+                // Hide all mode divs
+                touchDiv.classList.add('hidden');
+                voiceDiv.classList.add('hidden');
+                qrDiv.classList.add('hidden');
+                faceDiv.classList.add('hidden');
+                cardDiv.classList.add('hidden');
+
+                // Show selected
+                if (mode === 'touch') touchDiv.classList.remove('hidden');
+                else if (mode === 'voice') voiceDiv.classList.remove('hidden');
+                else if (mode === 'qr') qrDiv.classList.remove('hidden');
+                else if (mode === 'face') faceDiv.classList.remove('hidden');
+                else if (mode === 'card') cardDiv.classList.remove('hidden');
+
+                // Hide any leftover notifications/results when switching modes
+                residentNotif.classList.add('hidden');
+                doorStatus.classList.add('hidden');
+                // Also hide any result divs inside modes
+                document.querySelectorAll('#voiceResult, #qrResult, #faceResult, #cardResult').forEach(el => el.classList.add('hidden'));
+            }
+
+            modeBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const mode = btn.getAttribute('data-mode');
+                    setActiveMode(mode);
+                });
+            });
+
+            // ---------- Touch Mode ----------
+            const residentListEl = document.getElementById('residentList');
+            const searchInput = document.getElementById('searchInput');
+
+            function renderResidentList(filter = '') {
+                const filtered = residents.filter(r => 
+                    r.name.toLowerCase().includes(filter.toLowerCase()) || 
+                    r.unit.includes(filter)
+                );
+                residentListEl.innerHTML = '';
+                filtered.forEach(r => {
+                    const item = document.createElement('div');
+                    item.className = 'resident-item' + (selectedResident?.name === r.name ? ' selected' : '');
+                    item.innerHTML = `<span><i class="fas fa-user" style="margin-right: 12px;"></i>${r.name}</span><span class="unit-badge">Unit ${r.unit}</span>`;
+                    item.addEventListener('click', () => {
+                        // Deselect previous
+                        document.querySelectorAll('.resident-item').forEach(el => el.classList.remove('selected'));
+                        item.classList.add('selected');
+                        selectedResident = r;
+                        // Simulate calling resident
+                        showResidentNotification(r);
+                    });
+                    residentListEl.appendChild(item);
+                });
+            }
+            renderResidentList();
+
+            searchInput.addEventListener('input', (e) => renderResidentList(e.target.value));
+
+            // ---------- Voice Mode ----------
+            document.getElementById('voiceBtn').addEventListener('click', () => {
+                const voiceResult = document.getElementById('voiceResult');
+                voiceResult.classList.remove('hidden');
+                // Simulate detected phrase
+                // After a moment, show resident notification for Dr. Smith (example)
+                setTimeout(() => {
+                    const drSmith = residents.find(r => r.name === "Dr. Smith");
+                    showResidentNotification(drSmith);
+                }, 500);
+            });
+
+            // ---------- QR Mode ----------
+            document.getElementById('qrScanBtn').addEventListener('click', () => {
+                const qrResult = document.getElementById('qrResult');
+                qrResult.classList.remove('hidden');
+                setTimeout(() => {
+                    const drSmith = residents.find(r => r.unit === "302");
+                    showResidentNotification(drSmith);
+                }, 500);
+            });
+
+            // ---------- Face Mode ----------
+            document.getElementById('faceScanBtn').addEventListener('click', () => {
+                const faceResult = document.getElementById('faceResult');
+                faceResult.classList.remove('hidden');
+                setTimeout(() => {
+                    const drSmith = residents.find(r => r.name === "Dr. Smith");
+                    showResidentNotification(drSmith);
+                }, 500);
+            });
+
+            // ---------- Card Mode ----------
+            document.getElementById('cardScanBtn').addEventListener('click', () => {
+                const cardResult = document.getElementById('cardResult');
+                cardResult.classList.remove('hidden');
+                setTimeout(() => {
+                    const drSmith = residents.find(r => r.unit === "302");
+                    showResidentNotification(drSmith);
+                }, 500);
+            });
+
+            // ---------- Resident Notification Simulation ----------
+            function showResidentNotification(resident) {
+                if (!resident) return;
+                selectedResident = resident;
+                document.querySelector('.notif-text').innerHTML = `<i class="fas fa-bell" style="margin-right: 8px;"></i>Notifying ${resident.name} ...`;
+                residentNotif.classList.remove('hidden');
+                doorStatus.classList.add('hidden');
+            }
+
+            // Accept button
+            simulateAccept.addEventListener('click', () => {
+                // Hide notification
+                residentNotif.classList.add('hidden');
+                // Show door unlocked
+                doorStatus.classList.remove('hidden');
+                // Auto hide after 3 seconds
+                setTimeout(() => {
+                    doorStatus.classList.add('hidden');
+                }, 3000);
+            });
+
+            // Decline button
+            simulateDecline.addEventListener('click', () => {
+                residentNotif.classList.add('hidden');
+                // Optionally show a message
+                alert("Access denied by resident.");
+            });
+
+            // Initial mode set
+            setActiveMode('touch');
+
+            // For demonstration: ensure camera placeholders look interactive
+            // (no real camera needed)
+        })();
+    </script>
+</body>
+</html>
